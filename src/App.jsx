@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useEffect, useState } from "react"
+import axios from "axios"
 import {
   LineChart,
   Line,
@@ -8,99 +8,67 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-} from "recharts";
+  ResponsiveContainer
+} from "recharts"
+
+const API_URL = "https://airline-backend-gfwp.onrender.com/api/realtime" 
+// ⬆️ replace with YOUR Render URL
 
 function App() {
-  const [history, setHistory] = useState([]);
-  const [priceTrends, setPriceTrends] = useState({});
-  const [delayTrends, setDelayTrends] = useState({});
+  const [data, setData] = useState({ history: [], airlines: [] })
+  const [error, setError] = useState(null)
 
   const fetchData = async () => {
-    const res = await axios.get("https://airline-backend-gfwp.onrender.com");
-    setHistory(res.data.history);
-    setPriceTrends(res.data.price_trends);
-    setDelayTrends(res.data.delay_trends);
-  };
+    try {
+      const res = await axios.get(API_URL)
+      setData(res.data)
+      setError(null)
+    } catch (err) {
+      console.error(err)
+      setError("Backend not responding (Render may be waking up)")
+    }
+  }
 
-  // Auto-refresh every 5 seconds
   useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 5000);
-    return () => clearInterval(interval);
-  }, []);
+    fetchData()
+    const interval = setInterval(fetchData, 5000)
+    return () => clearInterval(interval)
+  }, [])
+
+  if (error) {
+    return <h3 style={{ padding: 20 }}>{error}</h3>
+  }
+
+  if (!data || data.history.length === 0) {
+    return <h3 style={{ padding: 20 }}>Loading live airline data…</h3>
+  }
+
+  const chartData = data.history.map(item => ({
+    time: item.time,
+    IndiGo: item["IndiGo_price"],
+    AirIndia: item["Air India_price"],
+    SpiceJet: item["SpiceJet_price"]
+  }))
 
   return (
-    <div style={{ padding: 25, fontFamily: "Arial" }}>
-      <h1>✈️ Airline Price & Delay Analytics</h1>
-      <p>📊 Real-time Trend Analysis for Travel Decision Support</p>
+    <div style={{ padding: 20 }}>
+      <h1>✈️ Airline Price Comparison</h1>
+      <p>📊 Auto-refreshing every 5 seconds</p>
 
-      {/* PRICE CHART */}
-      <h3>💰 Ticket Price Trends (₹)</h3>
-      <LineChart width={900} height={300} data={history}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="time" />
-        <YAxis />
-        <Tooltip />
-        <Legend />
-        <Line dataKey="IndiGo_price" stroke="#1f77b4" />
-        <Line dataKey="Air India_price" stroke="#d62728" />
-        <Line dataKey="SpiceJet_price" stroke="#2ca02c" />
-      </LineChart>
-
-      {/* DELAY CHART */}
-      <h3 style={{ marginTop: 40 }}>⏰ Flight Delay Trends (Minutes)</h3>
-      <LineChart width={900} height={300} data={history}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="time" />
-        <YAxis />
-        <Tooltip />
-        <Legend />
-        <Line
-          dataKey="IndiGo_delay"
-          stroke="#1f77b4"
-          strokeDasharray="5 5"
-        />
-        <Line
-          dataKey="Air India_delay"
-          stroke="#d62728"
-          strokeDasharray="5 5"
-        />
-        <Line
-          dataKey="SpiceJet_delay"
-          stroke="#2ca02c"
-          strokeDasharray="5 5"
-        />
-      </LineChart>
-
-      {/* TREND SUMMARY */}
-      <h3 style={{ marginTop: 40 }}>📈 Trend Analysis Summary</h3>
-
-      <table border="1" cellPadding="8">
-        <thead>
-          <tr>
-            <th>Airline</th>
-            <th>Avg Price (₹)</th>
-            <th>Avg Delay (mins)</th>
-            <th>Recommendation</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Object.keys(priceTrends).map((airline) => (
-            <tr key={airline}>
-              <td>{airline}</td>
-              <td>{priceTrends[airline]}</td>
-              <td>{delayTrends[airline]}</td>
-              <td>
-                {delayTrends[airline] > 30
-                  ? "❌ Avoid (High Delay)"
-                  : "✅ Good Choice"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ResponsiveContainer width="100%" height={400}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="time" />
+          <YAxis />
+          <Tooltip />
+          <Legend />
+          <Line type="monotone" dataKey="IndiGo" stroke="#1f77b4" />
+          <Line type="monotone" dataKey="AirIndia" stroke="#d62728" />
+          <Line type="monotone" dataKey="SpiceJet" stroke="#2ca02c" />
+        </LineChart>
+      </ResponsiveContainer>
     </div>
-  );
+  )
 }
 
-export default App;
+export default App
