@@ -16,7 +16,7 @@ function App() {
   const [delayTrends, setDelayTrends] = useState({});
 
   const fetchData = async () => {
-    const res = await axios.get("http://127.0.0.1:5000/api/realtime");
+    const res = await axios.get("https://airline-backend-gfwp.onrender.com");
     setHistory(res.data.history);
     setPriceTrends(res.data.price_trends);
     setDelayTrends(res.data.delay_trends);
